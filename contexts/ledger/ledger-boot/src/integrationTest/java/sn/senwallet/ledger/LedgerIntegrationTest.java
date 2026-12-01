@@ -32,6 +32,7 @@ abstract class LedgerIntegrationTest {
         SenwalletPostgres.ledgerProperties().forEach((key, value) -> registry.add(key, () -> value));
         SenwalletKeycloak.ledgerProperties().forEach((key, value) -> registry.add(key, () -> value));
         registry.add("ledger.outbox.relay-enabled", () -> "false");
+        registry.add("ledger.drift.enabled", () -> "false");
     }
 
     @LocalServerPort

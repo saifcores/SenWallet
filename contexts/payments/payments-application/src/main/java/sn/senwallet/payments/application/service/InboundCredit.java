@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import sn.senwallet.payments.application.exception.HoldRejected;
+import sn.senwallet.payments.application.exception.PaymentProblem;
+import sn.senwallet.payments.application.port.out.IssuanceControl;
 import sn.senwallet.payments.application.port.out.LedgerPort;
 import sn.senwallet.payments.application.port.out.LedgerPort.Condition;
 import sn.senwallet.payments.application.port.out.LedgerPort.Hold;
@@ -20,22 +22,28 @@ public final class InboundCredit {
     private final PaymentOrderRepository orders;
     private final WalletDirectory wallets;
     private final LedgerPort ledger;
+    private final IssuanceControl issuance;
     private final Clock clock;
 
     public InboundCredit(
             PaymentOrderRepository orders,
             WalletDirectory wallets,
             LedgerPort ledger,
+            IssuanceControl issuance,
             Clock clock) {
         this.orders = orders;
         this.wallets = wallets;
         this.ledger = ledger;
+        this.issuance = issuance;
         this.clock = clock;
     }
 
     public void credit(String endToEndId, String creditorAlias, long amount) {
         if (endToEndId == null || endToEndId.isBlank() || amount <= 0) {
             return;
+        }
+        if (issuance.frozen()) {
+            throw new PaymentProblem(422, "coverage_breach", "coverage breach: issuance and withdrawals are frozen");
         }
         if (orders.findByProviderRef(endToEndId).isPresent()) {
             return;

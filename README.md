@@ -203,12 +203,14 @@ cd SenWallet
 # Démarrer l'infrastructure et les services (les jars d'abord)
 ./gradlew :contexts:ledger:ledger-boot:bootJar :contexts:wallet:wallet-boot:bootJar \
   :contexts:payments:payments-boot:bootJar \
+  :contexts:reconciliation:reconciliation-boot:bootJar \
   :simulators:pispi:bootJar :simulators:mno:bootJar :simulators:bank:bootJar
 cp deploy/.env.example deploy/.env
 docker compose -f deploy/docker-compose.yml up -d --build --wait
 curl http://localhost:8002/actuator/health
 curl http://localhost:8001/actuator/health
 curl http://localhost:8003/actuator/health
+curl http://localhost:8004/actuator/health
 curl -k https://localhost/api/actuator/health
 curl http://localhost:9101/actuator/health
 ```
@@ -224,6 +226,8 @@ curl http://localhost:9101/actuator/health
 > Depuis M6, Compose démarre un magasin d'objets S3-compatible (port 9000) et cinq simulateurs (9101–9105).
 >
 > Depuis M7, le même volume crée `payments_owner` et `payments_app` (ADR-25) et Compose démarre les paiements sur le port 8003. Un volume créé avant M7 doit être recréé une fois. Les callbacks des simulateurs partent vers `http://payments:8003` (`CALLBACK_BASE_URL`). La passerelle route `/api/topups`, `/api/withdrawals`, `/api/pispi-transfers` et `/api/payment-orders` vers ce service ; les webhooks restent hors passerelle.
+>
+> Depuis M8, le même volume crée `recon_owner` et `recon_app` (ADR-26) et Compose démarre le rapprochement sur le port 8004, hors passerelle. Un volume créé avant M8 doit être recréé une fois. Le service lit les relevés dans le magasin S3 et les rapports des simulateurs, et appelle le ledger avec le client `recon-service`.
 
 Le contrat de l'API du ledger est dans [`contracts/openapi/ledger.yaml`](contracts/openapi/ledger.yaml).
 
@@ -236,7 +240,7 @@ Le contrat de l'API du ledger est dans [`contracts/openapi/ledger.yaml`](contrac
 | `wallet`                                                  | Service wallet (jeton `customer` requis)                               | 8001      |
 | `ledger`                                                  | Service ledger (jeton de service requis, non exposé par la passerelle) | 8002      |
 | `payments`                                                | Service paiements                                                      | 8003      |
-| `recon`                                                   | Rapprochement                                                          | 8004      |
+| `recon`                                                   | Rapprochement (jeton de service, hors passerelle)                      | 8004      |
 | `backoffice`                                              | Interface web interne                                                  | 3000      |
 | `postgres`                                                | PostgreSQL 16                                                          | 5432      |
 | `rabbitmq`                                                | Broker de messages                                                     | 5672      |
@@ -321,7 +325,7 @@ Le projet avance par jalons ; un jalon n'est terminé que lorsque ses tests pass
 | M5    | Passerelle Traefik, Keycloak, jetons de service          | Terminé |
 | M6    | Simulateurs PI-SPI, opérateurs, banques, pannes          | Terminé |
 | M7    | Contexte paiements : sagas, inbox, enquêtes de statut    | Terminé |
-| M8    | Rapprochement, couverture, dérive                        | À faire |
+| M8    | Rapprochement, couverture, dérive                        | Terminé |
 | M9    | Back-office, double validation, AML                      | À faire |
 | M10   | Observabilité, charge, reprise après sinistre            | À faire |
 

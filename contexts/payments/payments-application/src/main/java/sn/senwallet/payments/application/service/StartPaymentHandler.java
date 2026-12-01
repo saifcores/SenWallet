@@ -10,6 +10,7 @@ import sn.senwallet.payments.application.model.StartCommand;
 import sn.senwallet.payments.application.model.TopupMonth;
 import sn.senwallet.payments.application.port.in.StartPaymentUseCase;
 import sn.senwallet.payments.application.port.out.IdempotencyStore;
+import sn.senwallet.payments.application.port.out.IssuanceControl;
 import sn.senwallet.payments.application.port.out.LedgerPort;
 import sn.senwallet.payments.application.port.out.LedgerPort.Condition;
 import sn.senwallet.payments.application.port.out.LedgerPort.Hold;
@@ -32,6 +33,7 @@ public final class StartPaymentHandler implements StartPaymentUseCase {
     private final LedgerPort ledger;
     private final RailPort rails;
     private final OrderProgress progress;
+    private final IssuanceControl issuance;
     private final Clock clock;
 
     public StartPaymentHandler(
@@ -42,6 +44,7 @@ public final class StartPaymentHandler implements StartPaymentUseCase {
             LedgerPort ledger,
             RailPort rails,
             OrderProgress progress,
+            IssuanceControl issuance,
             Clock clock) {
         this.idempotency = idempotency;
         this.orders = orders;
@@ -50,6 +53,7 @@ public final class StartPaymentHandler implements StartPaymentUseCase {
         this.ledger = ledger;
         this.rails = rails;
         this.progress = progress;
+        this.issuance = issuance;
         this.clock = clock;
     }
 
@@ -71,6 +75,11 @@ public final class StartPaymentHandler implements StartPaymentUseCase {
         var existing = orders.findById(begun.orderId());
         if (existing.isPresent()) {
             return resume(command.idempotencyKey(), existing.get());
+        }
+        if (issuance.frozen() && command.type() != PaymentOrder.Type.PISPI_IN) {
+            var detail = "coverage breach: issuance and withdrawals are frozen";
+            remember(command.idempotencyKey(), 422, "coverage_breach", detail, null);
+            return PaymentOutcome.problem(command.idempotencyKey(), 422, "coverage_breach", detail, null);
         }
         var wallet = wallets.find(command.walletId())
                 .orElseThrow(() -> PaymentProblem.notFound("wallet " + command.walletId() + " is not projected yet"));

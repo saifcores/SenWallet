@@ -6,7 +6,11 @@ import io.github.resilience4j.timelimiter.TimeLimiter;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -122,6 +126,44 @@ public final class LedgerClient implements AutoCloseable {
                 tree.path("external_id").asString(),
                 tree.path("status").asString(),
                 entries);
+    }
+
+    public UUID ensureCategory(UUID ledgerId, String code) {
+        return id(post("/ledgers/" + ledgerId + "/categories/" + code, Map.of()));
+    }
+
+    public void assignCategory(UUID ledgerId, String code, UUID accountId) {
+        post("/ledgers/" + ledgerId + "/categories/" + code + "/members",
+                Map.of("account_id", accountId.toString()));
+    }
+
+    public long categoryPosted(UUID ledgerId, String code) {
+        return get("/ledgers/" + ledgerId + "/categories/" + code).path("posted").asLong();
+    }
+
+    public UUID findByReconSource(String reconSource) {
+        return id(get("/ledger_accounts?recon_source=" + reconSource));
+    }
+
+    public UUID ledgerOfAccount(UUID accountId) {
+        return UUID.fromString(get("/ledger_accounts/" + accountId).path("ledger_id").asString());
+    }
+
+    public List<LedgerDtos.PostedEntry> entries(UUID accountId, LocalDate date) {
+        var nodes = get("/ledger_accounts/" + accountId + "/entries?date=" + date);
+        var entries = new ArrayList<LedgerDtos.PostedEntry>();
+        var iterator = nodes.iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            var phone = entry.path("phone");
+            entries.add(new LedgerDtos.PostedEntry(
+                    entry.path("external_id").asString(),
+                    entry.path("direction").asString(),
+                    entry.path("amount").asLong(),
+                    Instant.parse(entry.path("effective_at").asString()),
+                    phone.isNull() || phone.isMissingNode() ? null : phone.asString()));
+        }
+        return entries;
     }
 
     public Balances getBalances(UUID accountId) {

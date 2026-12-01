@@ -33,6 +33,8 @@ public final class SenwalletKeycloak {
     public static final String SERVICE_SECRET = "wallet-service-secret";
     public static final String PAYMENTS_CLIENT = "payments-service";
     public static final String PAYMENTS_SECRET = "payments-service-secret";
+    public static final String RECON_CLIENT = "recon-service";
+    public static final String RECON_SECRET = "recon-service-secret";
     public static final String WEB_CLIENT = "wallet-web";
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -43,6 +45,7 @@ public final class SenwalletKeycloak {
     private static final GenericContainer<?> CONTAINER = start();
     private static final AtomicReference<CachedToken> SERVICE = new AtomicReference<>();
     private static final AtomicReference<CachedToken> CUSTOMER = new AtomicReference<>();
+    private static final AtomicReference<CachedToken> RECON = new AtomicReference<>();
 
     private SenwalletKeycloak() {
     }
@@ -93,6 +96,23 @@ public final class SenwalletKeycloak {
         return properties;
     }
 
+    /** Resource server audience {@code recon}, client that can call the ledger. */
+    public static Map<String, String> reconProperties() {
+        var properties = new java.util.LinkedHashMap<String, String>();
+        properties.put("spring.security.oauth2.resourceserver.jwt.issuer-uri", issuerUri());
+        properties.put("spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+                issuerUri() + "/protocol/openid-connect/certs");
+        properties.put("spring.security.oauth2.resourceserver.jwt.audiences", "recon");
+        properties.put("spring.security.oauth2.client.provider.keycloak.token-uri",
+                issuerUri() + "/protocol/openid-connect/token");
+        properties.put("spring.security.oauth2.client.registration.recon-service.client-id", RECON_CLIENT);
+        properties.put("spring.security.oauth2.client.registration.recon-service.client-secret", RECON_SECRET);
+        properties.put("spring.security.oauth2.client.registration.recon-service.authorization-grant-type",
+                "client_credentials");
+        properties.put("spring.security.oauth2.client.registration.recon-service.provider", "keycloak");
+        return properties;
+    }
+
     /**
      * Client-credentials registration. Needed when the wallet classpath (oauth2
      * client) is used to boot the ledger in {@code WalletApiIT}.
@@ -120,6 +140,14 @@ public final class SenwalletKeycloak {
                 "grant_type", "client_credentials",
                 "client_id", SERVICE_CLIENT,
                 "client_secret", SERVICE_SECRET));
+    }
+
+    /** Client-credentials token for {@code recon-service} (audiences ledger and recon). */
+    public static String reconToken() {
+        return token(RECON, () -> form(
+                "grant_type", "client_credentials",
+                "client_id", RECON_CLIENT,
+                "client_secret", RECON_SECRET));
     }
 
     /**

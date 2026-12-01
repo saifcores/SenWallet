@@ -61,6 +61,7 @@ public class WalletProjectionListener {
                     uuid(payload, "fee_account_id"));
             wallets.upsert(wallet);
             ledger.ensureRails(wallet.ledgerId(), wallet.feeAccountId());
+            ledger.registerEmoney(wallet.ledgerId(), wallet.ledgerAccountId());
             return;
         }
         if (WalletEventTypes.TIER_CHANGED.equals(type)) {

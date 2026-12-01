@@ -14,6 +14,8 @@ services:
       WALLET_DB_PASSWORD: ${WALLET_DB_PASSWORD:-wallet_app}
       PAYMENTS_OWNER_PASSWORD: ${PAYMENTS_OWNER_PASSWORD:-payments_owner}
       PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:-payments_app}
+      RECON_OWNER_PASSWORD: ${RECON_OWNER_PASSWORD:-recon_owner}
+      RECON_DB_PASSWORD: ${RECON_DB_PASSWORD:-recon_app}
     ports:
       - "5432:5432"
     volumes:
@@ -175,6 +177,58 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8003/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 20s
+
+  # Build the jar first: ./gradlew :contexts:reconciliation:reconciliation-boot:bootJar
+  recon:
+    build:
+      context: ../contexts/reconciliation/reconciliation-boot
+    image: senwallet/reconciliation:local
+    container_name: senwallet-recon
+    environment:
+      RECON_DB_HOST: postgres
+      RECON_DB_PASSWORD: ${RECON_DB_PASSWORD:-recon_app}
+      RECON_OWNER_PASSWORD: ${RECON_OWNER_PASSWORD:-recon_owner}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-senwallet}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-senwallet}
+      LEDGER_BASE_URL: http://ledger:8002
+      BANK_A_URL: http://bank-a:9104
+      BANK_B_URL: http://bank-b:9105
+      PISPI_URL: http://sim-pispi:9101
+      MNO_WAVE_URL: http://mno-wave:9102
+      MNO_ORANGE_URL: http://mno-orange:9103
+      MINIO_ENDPOINT: http://minio:9090
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: statements
+      KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/senwallet
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/senwallet/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/senwallet/protocol/openid-connect/token
+      RECON_SERVICE_CLIENT_SECRET: ${RECON_SERVICE_CLIENT_SECRET:-recon-service-secret}
+      RECON_JOB_DELAY: ${RECON_JOB_DELAY:-PT1H}
+    ports:
+      - "8004:8004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      ledger:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      bank-a:
+        condition: service_healthy
+      bank-b:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8004/actuator/health"]
       interval: 5s
       timeout: 3s
       retries: 24

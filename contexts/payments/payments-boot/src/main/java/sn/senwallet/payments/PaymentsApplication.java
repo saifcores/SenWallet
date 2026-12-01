@@ -18,6 +18,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import sn.senwallet.clients.ledger.LedgerClient;
 import sn.senwallet.payments.application.port.in.StartPaymentUseCase;
 import sn.senwallet.payments.application.port.out.IdempotencyStore;
+import sn.senwallet.payments.application.port.out.IssuanceControl;
 import sn.senwallet.payments.application.port.out.InquirySchedule;
 import sn.senwallet.payments.application.port.out.LedgerPort;
 import sn.senwallet.payments.application.port.out.PaymentOrderRepository;
@@ -61,8 +62,9 @@ public class PaymentsApplication {
                 PaymentOrderRepository orders,
                 WalletDirectory wallets,
                 LedgerPort ledger,
+                IssuanceControl issuance,
                 Clock clock) {
-            return new InboundCredit(orders, wallets, ledger, clock);
+            return new InboundCredit(orders, wallets, ledger, issuance, clock);
         }
 
         @Bean
@@ -91,8 +93,10 @@ public class PaymentsApplication {
                 LedgerPort ledger,
                 RailPort rails,
                 OrderProgress progress,
+                IssuanceControl issuance,
                 Clock clock) {
-            return new StartPaymentHandler(idempotency, orders, wallets, pricing, ledger, rails, progress, clock);
+            return new StartPaymentHandler(
+                    idempotency, orders, wallets, pricing, ledger, rails, progress, issuance, clock);
         }
 
         @Bean
