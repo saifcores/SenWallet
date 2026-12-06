@@ -5,9 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -38,6 +35,7 @@ import sn.senwallet.ledger.LedgerApplication;
 import sn.senwallet.payments.PaymentsApplication;
 import sn.senwallet.simulators.bank.BankApplication;
 import sn.senwallet.simulators.mno.MnoApplication;
+import sn.senwallet.testsupport.FreePorts;
 import sn.senwallet.testsupport.SenwalletKeycloak;
 import sn.senwallet.testsupport.SenwalletPostgres;
 import sn.senwallet.testsupport.SenwalletRabbit;
@@ -349,11 +347,16 @@ class ReconciliationIT {
                     .withEnv("initialBuckets", "statements");
             s3.start();
             var endpoint = "http://" + s3.getHost() + ":" + s3.getMappedPort(9090);
-            var ledgerPort = freePort();
-            var paymentsPort = freePort();
-            var reconPort = freePort();
-            var bankPort = freePort();
-            var wavePort = freePort();
+            // Bind Keycloak before we release the stack ports, otherwise its
+            // static free-port pick can collide with a just-released reservation.
+            SenwalletKeycloak.issuerUri();
+            var ports = new FreePorts();
+            var ledgerPort = ports.reserve();
+            var paymentsPort = ports.reserve();
+            var reconPort = ports.reserve();
+            var bankPort = ports.reserve();
+            var wavePort = ports.reserve();
+            ports.releaseAll();
             start(LedgerApplication.class, service("ledger", ledgerPort, SenwalletPostgres.ledgerProperties(),
                     SenwalletKeycloak.ledgerProperties(), Map.of(
                             "spring.flyway.locations", "classpath:db/migration",
@@ -448,14 +451,6 @@ class ReconciliationIT {
             properties.put("server.port", Integer.toString(port));
             properties.put("spring.jmx.enabled", "false");
             return properties;
-        }
-
-        private static int freePort() {
-            try (var socket = new ServerSocket(0)) {
-                return socket.getLocalPort();
-            } catch (IOException failure) {
-                throw new UncheckedIOException(failure);
-            }
         }
     }
 }

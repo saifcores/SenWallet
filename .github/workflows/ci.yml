@@ -47,6 +47,9 @@ jobs:
   compose:
     name: Docker Compose smoke test
     runs-on: ubuntu-latest
+    # Run after build so the Gradle cache is warm and Maven Central is not
+    # hit by two fresh resolvers at once (429 Too Many Requests).
+    needs: build
     steps:
       - uses: actions/checkout@v7
 

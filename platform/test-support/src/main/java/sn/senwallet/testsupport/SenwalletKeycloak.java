@@ -1,7 +1,6 @@
 package sn.senwallet.testsupport;
 
 import java.io.IOException;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -40,7 +39,8 @@ public final class SenwalletKeycloak {
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
-    private static final int PORT = freePort();
+    private static final FreePorts PORTS = new FreePorts();
+    private static final int PORT = PORTS.reserve();
     private static final String PUBLIC_URL = "http://127.0.0.1:" + PORT;
     private static final GenericContainer<?> CONTAINER = start();
     private static final AtomicReference<CachedToken> SERVICE = new AtomicReference<>();
@@ -247,6 +247,8 @@ public final class SenwalletKeycloak {
                         .forStatusCode(200)
                         .withStartupTimeout(Duration.ofMinutes(3)));
         container.setPortBindings(List.of(PORT + ":8080"));
+        // Free the host port so Docker can bind it on start.
+        PORTS.releaseAll();
         container.start();
         return container;
     }
@@ -262,15 +264,6 @@ public final class SenwalletKeycloak {
             throw new IllegalStateException("realm file not found: " + file);
         }
         return file;
-    }
-
-    private static int freePort() {
-        try (var socket = new ServerSocket(0)) {
-            socket.setReuseAddress(true);
-            return socket.getLocalPort();
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private record CachedToken(String value, Instant expiresAt) {

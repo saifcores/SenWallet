@@ -5,9 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -33,6 +30,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import sn.senwallet.ledger.LedgerApplication;
 import sn.senwallet.simulators.mno.MnoApplication;
 import sn.senwallet.simulators.pispi.PispiApplication;
+import sn.senwallet.testsupport.FreePorts;
 import sn.senwallet.testsupport.SenwalletKeycloak;
 import sn.senwallet.testsupport.SenwalletPostgres;
 import sn.senwallet.testsupport.SenwalletRabbit;
@@ -505,13 +503,18 @@ class PaymentsApiIT {
         }
 
         static Stack boot() {
-            var ledgerPort = freePort();
-            var walletPort = freePort();
-            var paymentsPort = freePort();
-            var wavePort = freePort();
-            var orangePort = freePort();
-            var pispiPort = freePort();
+            // Bind Keycloak before we release the stack ports, otherwise its
+            // static free-port pick can collide with a just-released reservation.
+            SenwalletKeycloak.issuerUri();
+            var ports = new FreePorts();
+            var ledgerPort = ports.reserve();
+            var walletPort = ports.reserve();
+            var paymentsPort = ports.reserve();
+            var wavePort = ports.reserve();
+            var orangePort = ports.reserve();
+            var pispiPort = ports.reserve();
             var callback = "http://localhost:" + paymentsPort;
+            ports.releaseAll();
 
             start(LedgerApplication.class, service("ledger", ledgerPort, SenwalletPostgres.ledgerProperties(),
                     SenwalletKeycloak.ledgerProperties(), Map.of(
@@ -593,14 +596,6 @@ class PaymentsApiIT {
             properties.put("server.port", Integer.toString(port));
             properties.put("spring.jmx.enabled", "false");
             return properties;
-        }
-
-        private static int freePort() {
-            try (var socket = new ServerSocket(0)) {
-                return socket.getLocalPort();
-            } catch (IOException failure) {
-                throw new UncheckedIOException(failure);
-            }
         }
     }
 }

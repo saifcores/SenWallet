@@ -156,11 +156,15 @@ public class MnoService {
                 Instant.now()));
 
         if (effect instanceof FaultEffect.DuplicateCallback duplicate) {
-            scheduleCallback(tx, "succeeded", duplicate.delayMs(), true, false);
+            scheduleCallback(tx, "succeeded", duplicate.delayMs(), true);
         } else if (effect instanceof FaultEffect.OutOfOrderCallback outOfOrder) {
-            scheduleCallback(tx, "succeeded", outOfOrder.delayMs(), false, true);
+            callbacks.dispatchOrdered(
+                    callbackPath,
+                    toJson(callback(tx, "failed")),
+                    toJson(callback(tx, "succeeded")),
+                    outOfOrder.delayMs());
         } else {
-            scheduleCallback(tx, "succeeded", 0L, false, false);
+            scheduleCallback(tx, "succeeded", 0L, false);
         }
         return toResponse(tx);
     }
@@ -178,14 +182,8 @@ public class MnoService {
             StoredTx tx,
             String status,
             long delayMs,
-            boolean duplicate,
-            boolean outOfOrder) {
+            boolean duplicate) {
         String success = toJson(callback(tx, status));
-        if (outOfOrder) {
-            callbacks.dispatchAsync(callbackPath, toJson(callback(tx, "failed")), 0L);
-            callbacks.dispatchAsync(callbackPath, success, Math.max(delayMs, 20L));
-            return;
-        }
         callbacks.dispatchAsync(callbackPath, success, delayMs);
         if (duplicate) {
             callbacks.dispatchAsync(callbackPath, success, delayMs + 10L);
