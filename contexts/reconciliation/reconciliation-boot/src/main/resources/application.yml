@@ -1,0 +1,82 @@
+spring:
+  application:
+    name: reconciliation
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${RECON_DB_HOST:localhost}:${RECON_DB_PORT:5432}/recon
+    username: ${RECON_DB_USER:recon_app}
+    password: ${RECON_DB_PASSWORD:recon_app}
+    hikari:
+      maximum-pool-size: ${RECON_DB_POOL_SIZE:5}
+  flyway:
+    locations: classpath:db/recon
+    user: ${RECON_OWNER_USER:recon_owner}
+    password: ${RECON_OWNER_PASSWORD:recon_owner}
+    placeholders:
+      app_role: ${spring.datasource.username}
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/senwallet}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/realms/senwallet/protocol/openid-connect/certs}
+          audiences:
+            - recon
+      client:
+        registration:
+          recon-service:
+            provider: keycloak
+            client-id: recon-service
+            client-secret: ${RECON_SERVICE_CLIENT_SECRET:recon-service-secret}
+            authorization-grant-type: client_credentials
+            client-authentication-method: client_secret_basic
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8080/realms/senwallet/protocol/openid-connect/token}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:senwallet}
+    password: ${RABBITMQ_PASSWORD:senwallet}
+    publisher-confirm-type: correlated
+
+server:
+  port: 8004
+
+recon:
+  ledger:
+    base-url: ${LEDGER_BASE_URL:http://localhost:8002}
+  bank-a-url: ${BANK_A_URL:http://localhost:9104}
+  bank-b-url: ${BANK_B_URL:http://localhost:9105}
+  bank-a-account: ${BANK_A_ACCOUNT:cantonnement}
+  bank-b-account: ${BANK_B_ACCOUNT:cantonnement}
+  pispi-url: ${PISPI_URL:http://localhost:9101}
+  wave-url: ${MNO_WAVE_URL:http://localhost:9102}
+  orange-url: ${MNO_ORANGE_URL:http://localhost:9103}
+  float-minimum: ${RECON_FLOAT_MINIMUM:1000000}
+  jobs:
+    enabled: true
+    delay: ${RECON_JOB_DELAY:PT1H}
+  outbox:
+    relay-enabled: true
+    delay: ${RECON_OUTBOX_DELAY:1000}
+  s3:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:statements}
+    region: ${MINIO_REGION:us-east-1}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

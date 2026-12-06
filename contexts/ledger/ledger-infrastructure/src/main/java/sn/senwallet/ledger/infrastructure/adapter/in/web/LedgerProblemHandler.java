@@ -9,8 +9,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import sn.senwallet.ledger.application.exception.AccountNotFoundException;
+import sn.senwallet.ledger.application.exception.CategoryNotFoundException;
 import sn.senwallet.ledger.application.exception.IdempotencyConflictException;
 import sn.senwallet.ledger.application.exception.LedgerNotFoundException;
+import sn.senwallet.ledger.application.exception.ReconSourceNotFoundException;
 import sn.senwallet.ledger.application.exception.TransactionNotFoundException;
 import sn.senwallet.ledger.domain.exception.AccountNotPostableException;
 import sn.senwallet.ledger.domain.exception.BalanceConditionViolatedException;
@@ -86,7 +88,8 @@ public class LedgerProblemHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler({ LedgerNotFoundException.class, AccountNotFoundException.class,
-            TransactionNotFoundException.class })
+            TransactionNotFoundException.class, CategoryNotFoundException.class,
+            ReconSourceNotFoundException.class })
     ProblemDetail notFound(RuntimeException e) {
         return problem(HttpStatus.NOT_FOUND, "not_found", e.getMessage());
     }

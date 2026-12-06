@@ -6,7 +6,12 @@ import org.springframework.context.annotation.Configuration;
 import sn.senwallet.ledger.application.port.out.BalanceHistoryPort;
 import sn.senwallet.ledger.application.port.out.ClockPort;
 import sn.senwallet.ledger.application.port.out.OutboxPort;
+import sn.senwallet.ledger.application.port.out.BalanceDriftPort;
+import sn.senwallet.ledger.application.port.out.CategoryStore;
+import sn.senwallet.ledger.application.port.out.DriftEventPort;
+import sn.senwallet.ledger.application.service.CategoryService;
 import sn.senwallet.ledger.application.service.CreateLedgerHandler;
+import sn.senwallet.ledger.application.service.DriftScanService;
 import sn.senwallet.ledger.application.service.LedgerQueryService;
 import sn.senwallet.ledger.application.service.OpenAccountHandler;
 import sn.senwallet.ledger.application.service.PostTransactionHandler;
@@ -65,6 +70,19 @@ class UseCaseConfig {
             OutboxPort outbox,
             ClockPort clock) {
         return new ReverseHandler(transactions, accounts, outbox, clock);
+    }
+
+    @Bean
+    CategoryService categoryService(
+            LedgerRepository ledgers,
+            LedgerAccountRepository accounts,
+            CategoryStore categories) {
+        return new CategoryService(ledgers, accounts, categories);
+    }
+
+    @Bean
+    DriftScanService driftScanService(BalanceDriftPort drifts, DriftEventPort events, ClockPort clock) {
+        return new DriftScanService(drifts, events, clock);
     }
 
     @Bean

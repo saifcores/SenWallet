@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: SenWallet reconciliation
+  version: 1.0.0
+  description: |
+    Runs one reconciliation job for a business date. A service token with
+    audience `recon` is required. Health is unauthenticated.
+servers:
+  - url: http://localhost:8004
+security:
+  - bearerAuth: []
+paths:
+  /reconciliation-runs:
+    post:
+      operationId: runReconciliation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, date]
+              properties:
+                source:
+                  type: string
+                  enum: [bank-a, bank-b, pispi, wave, orange, coverage]
+                date:
+                  type: string
+                  format: date
+      responses:
+        "200":
+          description: The run, replacing any previous run for that source and date.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, source, date, match_count, break_count, breaks]
+                properties:
+                  id: { type: string, format: uuid }
+                  source: { type: string }
+                  date: { type: string, format: date }
+                  match_count: { type: integer }
+                  break_count: { type: integer }
+                  breach: { type: [boolean, "null"] }
+                  breaks:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, disposition, amount]
+                      properties:
+                        kind: { type: string }
+                        disposition: { type: string }
+                        rail_id: { type: [string, "null"] }
+                        external_id: { type: [string, "null"] }
+                        amount: { type: integer, format: int64 }
+        "400":
+          description: Unknown source or date.
+        "401":
+          description: Missing service token.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

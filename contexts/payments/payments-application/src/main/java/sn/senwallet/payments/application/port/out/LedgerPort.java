@@ -8,6 +8,9 @@ public interface LedgerPort {
 
     RailAccounts ensureRails(UUID ledgerId, UUID feeAccountId);
 
+    /** Puts the customer wallet in the e-money category. Idempotent. */
+    void registerEmoney(UUID ledgerId, UUID accountId);
+
     /** Places a pending transaction. Replaying the same external id returns the existing one. */
     UUID place(Hold hold);
 
@@ -45,7 +48,10 @@ public interface LedgerPort {
             UUID waveReceivableId,
             UUID orangeReceivableId,
             UUID compensationId,
-            UUID suspenseId) {
+            UUID suspenseId,
+            UUID bankASightId,
+            UUID bankBSightId,
+            UUID coverageOtherId) {
 
         public UUID floatOf(PaymentOrder.Provider provider) {
             return provider == PaymentOrder.Provider.ORANGE ? orangeFloatId : waveFloatId;

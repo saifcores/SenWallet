@@ -96,11 +96,15 @@ public class PispiService {
                 Instant.now()));
 
         if (effect instanceof FaultEffect.DuplicateCallback duplicate) {
-            scheduleCallback(transfer, status, duplicate.delayMs(), true, false);
+            scheduleCallback(transfer, status, duplicate.delayMs(), true);
         } else if (effect instanceof FaultEffect.OutOfOrderCallback outOfOrder) {
-            scheduleCallback(transfer, status, outOfOrder.delayMs(), false, true);
+            callbacks.dispatchOrdered(
+                    callbackPath,
+                    toJson(callbackBody(transfer, "failed")),
+                    toJson(callbackBody(transfer, status)),
+                    outOfOrder.delayMs());
         } else {
-            scheduleCallback(transfer, status, 0L, false, false);
+            scheduleCallback(transfer, status, 0L, false);
         }
         return toResponse(transfer);
     }
@@ -124,7 +128,7 @@ public class PispiService {
                 request.amount(),
                 blankTo(request.currency(), "XOF"),
                 Instant.now()));
-        scheduleCallback(transfer, "posted", 0L, false, false);
+        scheduleCallback(transfer, "posted", 0L, false);
         return toResponse(transfer);
     }
 
@@ -158,14 +162,8 @@ public class PispiService {
             StoredTransfer transfer,
             String status,
             long delayMs,
-            boolean duplicate,
-            boolean outOfOrder) {
+            boolean duplicate) {
         String body = toJson(callbackBody(transfer, status));
-        if (outOfOrder) {
-            callbacks.dispatchAsync(callbackPath, toJson(callbackBody(transfer, "failed")), 0L);
-            callbacks.dispatchAsync(callbackPath, body, Math.max(delayMs, 20L));
-            return;
-        }
         callbacks.dispatchAsync(callbackPath, body, delayMs);
         if (duplicate) {
             callbacks.dispatchAsync(callbackPath, body, delayMs + 10L);

@@ -74,6 +74,20 @@ public final class LedgerDtos {
     public record ReversalRequest(String externalId, List<ConditionRequest> conditions) {
     }
 
+    public record AssignMemberRequest(UUID accountId) {
+    }
+
+    public record CategoryResponse(UUID id, UUID ledgerId, String code, long posted) {
+    }
+
+    public record PostedEntryResponse(
+            String externalId,
+            String direction,
+            long amount,
+            Instant effectiveAt,
+            String phone) {
+    }
+
     public record EntryResponse(UUID accountId, String direction, long amount) {
     }
 

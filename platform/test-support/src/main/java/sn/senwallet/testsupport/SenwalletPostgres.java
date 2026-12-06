@@ -28,6 +28,11 @@ public final class SenwalletPostgres {
     public static final String PAYMENTS_OWNER_PASSWORD = "payments_owner_it";
     public static final String PAYMENTS_APP = "payments_app";
     public static final String PAYMENTS_APP_PASSWORD = "payments_app_it";
+    public static final String RECON_DATABASE = "recon";
+    public static final String RECON_OWNER = "recon_owner";
+    public static final String RECON_OWNER_PASSWORD = "recon_owner_it";
+    public static final String RECON_APP = "recon_app";
+    public static final String RECON_APP_PASSWORD = "recon_app_it";
 
     private static final PostgreSQLContainer CONTAINER = start();
 
@@ -73,6 +78,16 @@ public final class SenwalletPostgres {
                 "spring.flyway.password", PAYMENTS_OWNER_PASSWORD);
     }
 
+    /** Spring properties for the reconciliation service, same role split. */
+    public static Map<String, String> reconProperties() {
+        return Map.of(
+                "spring.datasource.url", jdbcUrl(RECON_DATABASE),
+                "spring.datasource.username", RECON_APP,
+                "spring.datasource.password", RECON_APP_PASSWORD,
+                "spring.flyway.user", RECON_OWNER,
+                "spring.flyway.password", RECON_OWNER_PASSWORD);
+    }
+
     private static PostgreSQLContainer start() {
         var container = new PostgreSQLContainer("postgres:16")
                 .withUsername("senwallet")
@@ -84,6 +99,8 @@ public final class SenwalletPostgres {
                 .withEnv("WALLET_DB_PASSWORD", WALLET_APP_PASSWORD)
                 .withEnv("PAYMENTS_OWNER_PASSWORD", PAYMENTS_OWNER_PASSWORD)
                 .withEnv("PAYMENTS_DB_PASSWORD", PAYMENTS_APP_PASSWORD)
+                .withEnv("RECON_OWNER_PASSWORD", RECON_OWNER_PASSWORD)
+                .withEnv("RECON_DB_PASSWORD", RECON_APP_PASSWORD)
                 .withCopyFileToContainer(MountableFile.forHostPath(initScripts(), 0755),
                         "/docker-entrypoint-initdb.d/");
         container.start();

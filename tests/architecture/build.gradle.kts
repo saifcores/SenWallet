@@ -19,5 +19,9 @@ dependencies {
     testImplementation(project(":contexts:payments:payments-application"))
     testImplementation(project(":contexts:payments:payments-infrastructure"))
     testImplementation(project(":contexts:payments:payments-boot"))
+    testImplementation(project(":contexts:reconciliation:reconciliation-domain"))
+    testImplementation(project(":contexts:reconciliation:reconciliation-application"))
+    testImplementation(project(":contexts:reconciliation:reconciliation-infrastructure"))
+    testImplementation(project(":contexts:reconciliation:reconciliation-boot"))
     testImplementation(libs.archunit.junit5)
 }

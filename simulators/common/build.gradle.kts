@@ -8,4 +8,6 @@ dependencies {
     api(libs.spring.boot.starter.actuator)
     api(libs.spring.boot.starter)
     api(libs.jackson.databind)
+
+    testImplementation(libs.okhttp.mockwebserver)
 }

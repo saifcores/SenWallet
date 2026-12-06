@@ -61,7 +61,71 @@ paths:
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /ledgers/{ledgerId}/categories/{code}:
+    post:
+      tags: [accounts]
+      operationId: ensureCategory
+      parameters:
+        - $ref: "#/components/parameters/LedgerId"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: The category, created if it did not exist.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    get:
+      tags: [accounts]
+      operationId: getCategoryPosted
+      parameters:
+        - $ref: "#/components/parameters/LedgerId"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: Posted total of the category, in minor units.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /ledgers/{ledgerId}/categories/{code}/members:
+    post:
+      tags: [accounts]
+      operationId: assignCategoryMember
+      parameters:
+        - $ref: "#/components/parameters/LedgerId"
+        - $ref: "#/components/parameters/CategoryCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignMemberRequest" }
+      responses:
+        "200":
+          description: Account is a member. Repeating the call changes nothing.
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /ledger_accounts:
+    get:
+      tags: [accounts]
+      operationId: findAccountByReconSource
+      parameters:
+        - name: recon_source
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The account whose metadata recon_source matches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       tags: [accounts]
       operationId: openAccount
@@ -117,6 +181,30 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Balances" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /ledger_accounts/{id}/entries:
+    get:
+      tags: [accounts]
+      operationId: listPostedEntries
+      description: |
+        Posted entries whose effective_at falls on the business date in
+        Africa/Dakar. Pending and archived transactions are omitted.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Posted entries for that date.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PostedEntry" }
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
 
@@ -236,6 +324,18 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    LedgerId:
+      name: ledgerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CategoryCode:
+      name: code
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [E_MONEY, COVERAGE_SIGHT, COVERAGE_OTHER]
 
   headers:
     Location:
@@ -400,6 +500,36 @@ components:
         conditions:
           type: array
           items: { $ref: "#/components/schemas/Condition" }
+
+    AssignMemberRequest:
+      type: object
+      required: [account_id]
+      properties:
+        account_id: { type: string, format: uuid }
+
+    Category:
+      type: object
+      required: [id, ledger_id, code, posted]
+      properties:
+        id: { type: string, format: uuid }
+        ledger_id: { type: string, format: uuid }
+        code:
+          type: string
+          enum: [E_MONEY, COVERAGE_SIGHT, COVERAGE_OTHER]
+        posted:
+          type: integer
+          format: int64
+          description: Posted total in minor units, using each member's normal balance.
+
+    PostedEntry:
+      type: object
+      required: [external_id, direction, amount, effective_at]
+      properties:
+        external_id: { type: string }
+        direction: { type: string, enum: [debit, credit] }
+        amount: { $ref: "#/components/schemas/Amount" }
+        effective_at: { type: string, format: date-time }
+        phone: { type: [string, "null"] }
 
     Entry:
       type: object

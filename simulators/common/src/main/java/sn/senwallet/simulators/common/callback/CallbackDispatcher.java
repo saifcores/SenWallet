@@ -41,6 +41,28 @@ public final class CallbackDispatcher implements AutoCloseable {
     }
 
     /**
+     * Posts {@code first}, waits {@code gapMs}, then posts {@code second},
+     * all on one thread. Two independent delays can invert when the runner
+     * is busy, which breaks the out-of-order fault.
+     */
+    public void dispatchOrdered(
+            String path,
+            String first,
+            String second,
+            long gapMs) {
+        if (!isConfigured()) {
+            log.debug("callback base URL empty; skipping {}", path);
+            return;
+        }
+        long gap = Math.max(gapMs, 20L);
+        afterDelay(0L, () -> {
+            post(path, first);
+            sleep(gap);
+            post(path, second);
+        });
+    }
+
+    /**
      * Runs {@code action} after {@code delayMs} on a virtual thread. Used when
      * the simulator must flip stored status even if callbacks are disabled.
      */

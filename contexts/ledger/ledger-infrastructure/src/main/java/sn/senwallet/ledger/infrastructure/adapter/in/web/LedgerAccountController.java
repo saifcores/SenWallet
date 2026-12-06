@@ -12,11 +12,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sn.senwallet.ledger.application.port.in.BalanceQuery;
+import sn.senwallet.ledger.application.port.in.CategoryUseCase;
 import sn.senwallet.ledger.application.port.in.LedgerLookupQuery;
 import sn.senwallet.ledger.application.port.in.OpenAccountUseCase;
 import sn.senwallet.ledger.infrastructure.adapter.in.web.LedgerDtos.AccountResponse;
 import sn.senwallet.ledger.infrastructure.adapter.in.web.LedgerDtos.BalancesResponse;
 import sn.senwallet.ledger.infrastructure.adapter.in.web.LedgerDtos.OpenAccountRequest;
+import sn.senwallet.ledger.infrastructure.adapter.in.web.LedgerDtos.PostedEntryResponse;
 import sn.senwallet.shared.id.AccountId;
 
 @RestController
@@ -26,11 +28,22 @@ public class LedgerAccountController {
     private final OpenAccountUseCase openAccount;
     private final LedgerLookupQuery lookup;
     private final BalanceQuery balances;
+    private final CategoryUseCase categories;
 
-    public LedgerAccountController(OpenAccountUseCase openAccount, LedgerLookupQuery lookup, BalanceQuery balances) {
+    public LedgerAccountController(
+            OpenAccountUseCase openAccount,
+            LedgerLookupQuery lookup,
+            BalanceQuery balances,
+            CategoryUseCase categories) {
         this.openAccount = openAccount;
         this.lookup = lookup;
         this.balances = balances;
+        this.categories = categories;
+    }
+
+    @GetMapping(params = "recon_source")
+    public AccountResponse byReconSource(@RequestParam("recon_source") String reconSource) {
+        return LedgerWebMapper.toResponse(lookup.account(categories.findByReconSource(reconSource)));
     }
 
     @PostMapping
@@ -53,5 +66,13 @@ public class LedgerAccountController {
         return asOf == null
                 ? LedgerWebMapper.toResponse(balances.current(accountId), null)
                 : LedgerWebMapper.toResponse(balances.asOf(accountId, asOf), asOf);
+    }
+
+    @GetMapping("/{id}/entries")
+    public java.util.List<PostedEntryResponse> entries(
+            @PathVariable UUID id, @RequestParam(name = "date") String date) {
+        return categories.entries(new AccountId(id), CategoryController.businessDate(date)).stream()
+                .map(CategoryController::toEntry)
+                .toList();
     }
 }
