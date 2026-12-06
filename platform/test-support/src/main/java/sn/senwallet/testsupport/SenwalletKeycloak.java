@@ -142,7 +142,10 @@ public final class SenwalletKeycloak {
                 "client_secret", SERVICE_SECRET));
     }
 
-    /** Client-credentials token for {@code recon-service} (audiences ledger and recon). */
+    /**
+     * Client-credentials token for {@code recon-service} (audiences ledger and
+     * recon).
+     */
     public static String reconToken() {
         return token(RECON, () -> form(
                 "grant_type", "client_credentials",
